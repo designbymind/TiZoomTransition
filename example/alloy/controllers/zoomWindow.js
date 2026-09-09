@@ -8,6 +8,7 @@ let transitionPrepared = false;
 $.detailNavigationWindow.backgroundColor = detailBackgroundColor;
 $.detailTableView.backgroundColor = detailBackgroundColor;
 $.detailHeaderImage.image = args.photoURL;
+$.interactiveDismissLabel.color = isLightMode ? '#000000' : '#FFFFFF';
 
 $.detailTableView.setData(
 	Array.from({ length: 20 }, function (_value, index) {
@@ -37,6 +38,7 @@ function open() {
 			fullScreen: true,
 			interactiveDismiss: true,
 			onlyWhenScrollAtTop: true,
+			preferDismissAtTop: true,
 			scrollTopTolerance: 1
 		});
 
@@ -52,6 +54,14 @@ function open() {
 
 function closeDetail() {
 	$.detailNavigationWindow.close({ animated: true });
+}
+
+function onInteractiveDismissChange(event) {
+	if (!transitionPrepared) {
+		return;
+	}
+
+	Zoom.setInteractiveDismiss($.detailNavigationWindow, event.value);
 }
 
 function openSubWindow(event) {

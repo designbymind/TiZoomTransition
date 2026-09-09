@@ -27,7 +27,7 @@ rootWindow.add(Ti.UI.createLabel({
   textAlign: Ti.UI.TEXT_ALIGNMENT_CENTER,
   color: '#24232a',
   text: Zoom.isSupported()
-    ? 'Tap the album. Pull down while the table is at the top, or directly drag the full-screen detail to dismiss.'
+    ? 'Tap the album. Use the switch in the detail view to enable or disable interactive dismissal at runtime.'
     : 'This example requires iOS 18 or later.'
 }));
 
@@ -44,7 +44,7 @@ function openAlbum() {
   });
 
   const headerView = Ti.UI.createView({
-    height: 430,
+    height: 440,
     backgroundColor: '#11131a'
   });
 
@@ -69,8 +69,23 @@ function openAlbum() {
     title: 'Close'
   });
 
+  const interactiveDismissLabel = Ti.UI.createLabel({
+    top: 388,
+    left: 24,
+    color: '#ffffff',
+    text: 'Interactive dismissal'
+  });
+
+  const interactiveDismissSwitch = Ti.UI.createSwitch({
+    top: 380,
+    right: 24,
+    value: true
+  });
+
   headerView.add(artwork);
   headerView.add(closeButton);
+  headerView.add(interactiveDismissLabel);
+  headerView.add(interactiveDismissSwitch);
 
   const rows = Array.from({ length: 24 }, (_, index) => Ti.UI.createTableViewRow({
     height: 58,
@@ -93,14 +108,21 @@ function openAlbum() {
     scrollView: tableView,
     fullScreen: true,
     interactiveDismiss: true,
-    onlyWhenScrollAtTop: true
+    onlyWhenScrollAtTop: true,
+    preferDismissAtTop: true
   });
 
   const closeDetail = () => detailWindow.close({ animated: true });
+  const updateInteractiveDismiss = event => {
+    Zoom.setInteractiveDismiss(detailWindow, event.value);
+  };
+
   closeButton.addEventListener('click', closeDetail);
+  interactiveDismissSwitch.addEventListener('change', updateInteractiveDismiss);
 
   detailWindow.addEventListener('close', () => {
     closeButton.removeEventListener('click', closeDetail);
+    interactiveDismissSwitch.removeEventListener('change', updateInteractiveDismiss);
     Zoom.clearWindow(detailWindow);
   });
 

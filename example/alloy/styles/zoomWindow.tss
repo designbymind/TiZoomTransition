@@ -15,7 +15,7 @@
 
 "#detailHeaderView": {
 	width: Ti.UI.FILL,
-	height: 204
+	height: 260
 }
 
 "#detailHeaderImage": {
@@ -24,4 +24,19 @@
 	top: 12,
 	cache: false,
 	borderRadius: 22
+}
+
+"#interactiveDismissControl": {
+	top: 212,
+	left: 20,
+	right: 20,
+	height: 40
+}
+
+"#interactiveDismissLabel": {
+	left: 0
+}
+
+"#interactiveDismissSwitch": {
+	right: 0
 }

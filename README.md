@@ -28,7 +28,7 @@ Add the module to `tiapp.xml`:
 </ios>
 
 <modules>
-  <module platform="iphone" version="1.0.0">ti.zoomtransition</module>
+  <module platform="iphone" version="1.0.2">ti.zoomtransition</module>
 </modules>
 ```
 
@@ -38,6 +38,8 @@ Add the module to `tiapp.xml`:
 - [Alloy](example/alloy/)
 
 The Alloy example keeps the modal `NavigationWindow`, its root `Window`, and its destination `TableView` in a separate controller. The selected source view is passed into that controller before the navigation window is prepared and opened.
+
+Both examples include an in-window switch that calls `setInteractiveDismiss()` while the Zoom destination is presented.
 
 ## Full-screen modal with scroll handoff
 
@@ -70,6 +72,7 @@ sourceView.addEventListener('click', () => {
   Zoom.prepareWindow(detailWindow, {
     sourceView,
     scrollView: tableView,
+    preferDismissAtTop: true,
     fullScreen: true
   });
 
@@ -86,6 +89,8 @@ contentOffset.y <= -adjustedContentInset.top + scrollTopTolerance
 UIKit still owns the gesture and transition physics. Horizontal/direct manipulation continues to use the system zoom-transition rules.
 
 `scrollView` may be a `Ti.UI.ScrollView`, `Ti.UI.TableView`, or `Ti.UI.ListView`. The module resolves the native `UIScrollView` contained by the Titanium view.
+
+By default, `preferDismissAtTop` gives a downward pull at the adjusted top edge to the zoom dismissal before the scroll view or any nested scroll view can begin scrolling. This includes scrolling controls inside table/list headers and rows. Upward pulls, horizontal paging, scrolling away from the top, and bottom-edge bounce remain unchanged. Set it to `false` when top-edge bounce or pull-to-refresh should take priority.
 
 ## NavigationWindow push
 
@@ -119,6 +124,7 @@ Options:
 - `scrollView` (optional): A Titanium scroll, table, or list view inside the destination.
 - `interactiveDismiss` (optional, default `true`): Set to `false` to disable interactive zoom dismissal while retaining animated programmatic close/pop.
 - `onlyWhenScrollAtTop` (optional, default `true`): When a `scrollView` is supplied, gate downward dismissal at its adjusted top edge.
+- `preferDismissAtTop` (optional, default `true`): Give a downward top-edge pull to the zoom transition before the supplied scroll view or its nested scrolling controls begin scrolling. Set to `false` to retain the previous gesture competition or prioritize pull-to-refresh.
 - `scrollTopTolerance` (optional, default `1`): Nonnegative point tolerance for the top-edge test. Values around `8` can make the handoff more forgiving for elastic or fractionally positioned table/list content.
 - `fullScreen` (optional, default `false`): Set the destination controller's modal presentation style to full screen.
 
@@ -131,6 +137,15 @@ Changes the return target for a prepared window. Use this before dismissal when 
 ### `setAlignmentView(window, alignmentView)`
 
 Changes the destination alignment target for a prepared window and replaces its cached alignment rectangle. Call this after the new view is attached when paging between distinct photo view proxies.
+
+### `setInteractiveDismiss(window, enabled)`
+
+Enables or disables interactive Zoom dismissal for an already prepared window, including one that is currently presented. The change applies when the next interactive dismissal gesture begins; it does not cancel a gesture already in progress. Passing `false` disables pull-down and side-swipe dismissal while preserving animated programmatic close or navigation pop.
+
+```js
+Zoom.setInteractiveDismiss(detailWindow, false);
+Zoom.setInteractiveDismiss(detailWindow, true);
+```
 
 ### `refreshAlignmentRect(window)`
 
@@ -145,7 +160,7 @@ Removes the prepared transition. This is optional when the destination window is
 - A real source view is required for a genuine zoom transition. It needs to remain alive and attached to the presenting interface when UIKit asks for it during dismissal.
 - UIKit may call the source provider more than once and transitions may be interrupted at any time. Keep `open`, `focus`, `blur`, and `close` handling idempotent.
 - A pull that begins while the supplied scroll view is away from its top remains a scroll. Once it is at the top, a new downward drag can begin dismissal.
-- The module does not change the supplied scroll view's bounce configuration. Properties such as `disableBounce` remain under application control.
+- The module does not change the supplied scroll view's bounce configuration. With `preferDismissAtTop`, only a downward pull beginning at the top is reserved for dismissal; all other bounce behavior and properties such as `disableBounce` remain under application control.
 - The alignment rectangle is stable for the lifetime of the current target. Use `setAlignmentView` when that target proxy changes, or `refreshAlignmentRect` after a completed layout change.
 - If the same top-edge pull is reserved for refresh, omit `scrollView` or set `onlyWhenScrollAtTop: false` and let UIKit use its default interaction policy.
 - The module does not expose transition progress because Apple's public zoom API owns the interaction internally.

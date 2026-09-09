@@ -9,6 +9,13 @@
 				<HeaderView>
 					<View id="detailHeaderView">
 						<ImageView id="detailHeaderImage" />
+						<View id="interactiveDismissControl">
+							<Label id="interactiveDismissLabel">Interactive dismissal</Label>
+							<Switch
+								id="interactiveDismissSwitch"
+								value="true"
+								onChange="onInteractiveDismissChange" />
+						</View>
 					</View>
 				</HeaderView>
 			</TableView>

@@ -13,4 +13,4 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
   --no-banner
 ```
 
-The packaged module is written to `dist/ti.zoomtransition-iphone-1.0.0.zip`.
+The packaged module is written to `dist/ti.zoomtransition-iphone-1.0.2.zip`.

@@ -7,6 +7,9 @@
 #import <objc/runtime.h>
 
 static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigurationKey;
+static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollHandoffKey;
+
+@class TiZoomTransitionScrollHandoffCoordinator;
 
 @interface TiZoomTransitionConfiguration : NSObject
 
@@ -15,10 +18,12 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
 @property (nonatomic, weak) UIScrollView *scrollView;
 @property (nonatomic, weak) UIViewController *zoomedViewController;
 @property (nonatomic, weak) UIView *alignmentCoordinateView;
+@property (nonatomic, strong) TiZoomTransitionScrollHandoffCoordinator *scrollHandoffCoordinator;
 @property (nonatomic, assign) CGRect cachedAlignmentRect;
 @property (nonatomic, assign) BOOL hasCachedAlignmentRect;
 @property (nonatomic, assign) BOOL interactiveDismissEnabled;
 @property (nonatomic, assign) BOOL onlyWhenScrollAtTop;
+@property (nonatomic, assign) BOOL preferDismissAtTop;
 @property (nonatomic, assign) CGFloat scrollTopTolerance;
 
 - (void)invalidateAlignmentRect;
@@ -80,11 +85,142 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
 
 @end
 
+@interface TiZoomTransitionScrollHandoffCoordinator : NSObject <UIGestureRecognizerDelegate>
+
+@property (nonatomic, weak) UIScrollView *scrollView;
+@property (nonatomic, weak) TiZoomTransitionConfiguration *configuration;
+@property (nonatomic, strong) UIPanGestureRecognizer *gestureRecognizer;
+
+- (instancetype)initWithScrollView:(UIScrollView *)scrollView;
+- (void)activateWithConfiguration:(TiZoomTransitionConfiguration *)configuration;
+- (void)deactivateForConfiguration:(TiZoomTransitionConfiguration *)configuration;
+
+@end
+
+@implementation TiZoomTransitionScrollHandoffCoordinator
+
+- (instancetype)initWithScrollView:(UIScrollView *)scrollView
+{
+  self = [super init];
+  if (self != nil) {
+    _scrollView = scrollView;
+    _gestureRecognizer = [[UIPanGestureRecognizer alloc] initWithTarget:self
+                                                                  action:@selector(handleGesture:)];
+    _gestureRecognizer.delegate = self;
+    _gestureRecognizer.cancelsTouchesInView = NO;
+    _gestureRecognizer.delaysTouchesBegan = NO;
+    _gestureRecognizer.maximumNumberOfTouches = 1;
+    _gestureRecognizer.enabled = NO;
+
+    [scrollView addGestureRecognizer:_gestureRecognizer];
+    [scrollView.panGestureRecognizer requireGestureRecognizerToFail:_gestureRecognizer];
+  }
+  return self;
+}
+
+- (void)activateWithConfiguration:(TiZoomTransitionConfiguration *)configuration
+{
+  self.configuration = configuration;
+  self.gestureRecognizer.enabled = NO;
+  self.gestureRecognizer.enabled = YES;
+}
+
+- (void)deactivateForConfiguration:(TiZoomTransitionConfiguration *)configuration
+{
+  if (self.configuration != configuration) {
+    return;
+  }
+
+  self.gestureRecognizer.enabled = NO;
+  self.configuration = nil;
+}
+
+- (void)handleGesture:(UIPanGestureRecognizer *)gestureRecognizer
+{
+  // UIKit owns the interactive zoom. This recognizer only gives it priority
+  // over the scroll view's pan at the top edge.
+  (void)gestureRecognizer;
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer
+{
+  TiZoomTransitionConfiguration *configuration = self.configuration;
+  UIScrollView *scrollView = self.scrollView;
+
+  if (gestureRecognizer != self.gestureRecognizer
+      || configuration == nil
+      || scrollView == nil
+      || configuration.scrollView != scrollView
+      || !configuration.interactiveDismissEnabled
+      || !configuration.onlyWhenScrollAtTop
+      || !configuration.preferDismissAtTop) {
+    return NO;
+  }
+
+  UIView *sourceView = configuration.sourceView;
+  UIViewController *zoomedViewController = configuration.zoomedViewController;
+  if (sourceView == nil
+      || zoomedViewController == nil
+      || zoomedViewController.view.window == nil) {
+    return NO;
+  }
+
+  if (scrollView.refreshControl.isRefreshing) {
+    return NO;
+  }
+
+  CGFloat topOffset = -scrollView.adjustedContentInset.top;
+  BOOL isAtTop = scrollView.contentOffset.y
+      <= topOffset + configuration.scrollTopTolerance;
+  if (!isAtTop) {
+    return NO;
+  }
+
+  UIPanGestureRecognizer *panGestureRecognizer = (UIPanGestureRecognizer *)gestureRecognizer;
+  CGPoint velocity = [panGestureRecognizer velocityInView:scrollView];
+  CGPoint translation = [panGestureRecognizer translationInView:scrollView];
+  CGPoint direction = fabs(velocity.x) + fabs(velocity.y) > 0.0 ? velocity : translation;
+
+  return direction.y > 0.0 && fabs(direction.y) >= fabs(direction.x) * 0.5;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer
+{
+  return gestureRecognizer == self.gestureRecognizer
+      || otherGestureRecognizer == self.gestureRecognizer;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer
+    shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer
+{
+  if (gestureRecognizer != self.gestureRecognizer) {
+    return NO;
+  }
+
+  UIView *otherView = otherGestureRecognizer.view;
+  if (![otherView isKindOfClass:[UIScrollView class]]) {
+    return NO;
+  }
+
+  UIScrollView *otherScrollView = (UIScrollView *)otherView;
+  if (otherScrollView.panGestureRecognizer != otherGestureRecognizer) {
+    return NO;
+  }
+
+  UIScrollView *scrollView = self.scrollView;
+  return scrollView != nil
+      && (otherScrollView == scrollView || [otherScrollView isDescendantOfView:scrollView]);
+}
+
+@end
+
 @interface TiZoomtransitionModule ()
 
 - (UIViewController *)controllerFromObject:(id)object;
 - (UIView *)viewFromObject:(id)object;
 - (UIScrollView *)scrollViewFromView:(UIView *)view;
+- (void)configureScrollHandoff:(TiZoomTransitionConfiguration *)configuration;
 - (void)applyConfiguration:(TiZoomTransitionConfiguration *)configuration
               toController:(UIViewController *)controller;
 
@@ -185,6 +321,9 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
     configuration.onlyWhenScrollAtTop = [TiUtils boolValue:@"onlyWhenScrollAtTop"
                                                     properties:options
                                                            def:YES];
+    configuration.preferDismissAtTop = [TiUtils boolValue:@"preferDismissAtTop"
+                                                   properties:options
+                                                          def:YES];
     configuration.scrollTopTolerance = MAX(0.0,
         [TiUtils floatValue:@"scrollTopTolerance" properties:options def:1.0]);
 
@@ -192,12 +331,18 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
       controller.modalPresentationStyle = UIModalPresentationFullScreen;
     }
 
+    TiZoomTransitionConfiguration *previousConfiguration = objc_getAssociatedObject(
+        controller,
+        kTiZoomTransitionConfigurationKey);
+    [previousConfiguration.scrollHandoffCoordinator deactivateForConfiguration:previousConfiguration];
+
     objc_setAssociatedObject(controller,
         kTiZoomTransitionConfigurationKey,
         configuration,
         OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     [self applyConfiguration:configuration toController:controller];
+    [self configureScrollHandoff:configuration];
   }
 }
 
@@ -210,6 +355,11 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
   if (controller == nil) {
     return;
   }
+
+  TiZoomTransitionConfiguration *configuration = objc_getAssociatedObject(
+      controller,
+      kTiZoomTransitionConfigurationKey);
+  [configuration.scrollHandoffCoordinator deactivateForConfiguration:configuration];
 
   objc_setAssociatedObject(controller,
       kTiZoomTransitionConfigurationKey,
@@ -281,6 +431,37 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
 
   if (needsUpdatedTransition) {
     [self applyConfiguration:configuration toController:controller];
+  }
+}
+
+- (void)setInteractiveDismiss:(id)args
+{
+  ENSURE_UI_THREAD(setInteractiveDismiss, args);
+  ENSURE_ARG_COUNT(args, 2);
+
+  UIViewController *controller = [self controllerFromObject:[args objectAtIndex:0]];
+  TiZoomTransitionConfiguration *configuration = controller == nil
+      ? nil
+      : objc_getAssociatedObject(controller, kTiZoomTransitionConfigurationKey);
+
+  if (configuration == nil) {
+    [self throwException:@"window_not_prepared"
+               subreason:@"Call prepareWindow before setInteractiveDismiss"
+                location:CODELOCATION];
+    return;
+  }
+
+  BOOL enabled = [TiUtils boolValue:[args objectAtIndex:1] def:NO];
+  if (configuration.interactiveDismissEnabled == enabled) {
+    return;
+  }
+
+  configuration.interactiveDismissEnabled = enabled;
+
+  if (enabled) {
+    [self configureScrollHandoff:configuration];
+  } else {
+    [configuration.scrollHandoffCoordinator deactivateForConfiguration:configuration];
   }
 }
 
@@ -398,6 +579,31 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
   return nil;
 }
 
+- (void)configureScrollHandoff:(TiZoomTransitionConfiguration *)configuration
+{
+  UIScrollView *scrollView = configuration.scrollView;
+  if (scrollView == nil
+      || !configuration.interactiveDismissEnabled
+      || !configuration.onlyWhenScrollAtTop
+      || !configuration.preferDismissAtTop) {
+    return;
+  }
+
+  TiZoomTransitionScrollHandoffCoordinator *coordinator = objc_getAssociatedObject(
+      scrollView,
+      kTiZoomTransitionScrollHandoffKey);
+  if (coordinator == nil) {
+    coordinator = [[TiZoomTransitionScrollHandoffCoordinator alloc] initWithScrollView:scrollView];
+    objc_setAssociatedObject(scrollView,
+        kTiZoomTransitionScrollHandoffKey,
+        coordinator,
+        OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  }
+
+  configuration.scrollHandoffCoordinator = coordinator;
+  [coordinator activateWithConfiguration:configuration];
+}
+
 #pragma mark - Zoom transition
 
 - (void)applyConfiguration:(TiZoomTransitionConfiguration *)configuration
@@ -417,52 +623,57 @@ static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigu
       };
     }
 
-    if (!configuration.interactiveDismissEnabled) {
-      zoomOptions.interactiveDismissShouldBegin = ^BOOL(UIZoomTransitionInteractionContext *context) {
+    zoomOptions.interactiveDismissShouldBegin = ^BOOL(UIZoomTransitionInteractionContext *context) {
+      TiZoomTransitionConfiguration *strongConfiguration = weakConfiguration;
+      if (strongConfiguration == nil) {
+        return context.willBegin;
+      }
+
+      if (!strongConfiguration.interactiveDismissEnabled) {
         return NO;
-      };
-    } else if (configuration.scrollView != nil && configuration.onlyWhenScrollAtTop) {
-      zoomOptions.interactiveDismissShouldBegin = ^BOOL(UIZoomTransitionInteractionContext *context) {
-        TiZoomTransitionConfiguration *strongConfiguration = weakConfiguration;
-        UIScrollView *scrollView = strongConfiguration.scrollView;
-        UIViewController *zoomedViewController = strongConfiguration.zoomedViewController;
+      }
 
-        if (strongConfiguration == nil || scrollView == nil || zoomedViewController == nil) {
-          return context.willBegin;
-        }
+      UIScrollView *scrollView = strongConfiguration.scrollView;
+      UIViewController *zoomedViewController = strongConfiguration.zoomedViewController;
+      if (scrollView == nil || !strongConfiguration.onlyWhenScrollAtTop) {
+        return context.willBegin;
+      }
 
-        CGVector velocity = context.velocity;
-        CGPoint scrollVelocity = [scrollView.panGestureRecognizer velocityInView:scrollView];
-        CGPoint scrollTranslation = [scrollView.panGestureRecognizer translationInView:scrollView];
-        BOOL contextShowsDownwardIntent =
-            velocity.dy > 0.0 && fabs(velocity.dy) >= fabs(velocity.dx) * 0.5;
-        BOOL scrollVelocityShowsDownwardIntent =
-            scrollVelocity.y > 0.0 && fabs(scrollVelocity.y) >= fabs(scrollVelocity.x) * 0.5;
-        BOOL scrollTranslationShowsDownwardIntent =
-            scrollTranslation.y > 0.0 && fabs(scrollTranslation.y) >= fabs(scrollTranslation.x) * 0.5;
-        BOOL isDownwardVerticalDrag = contextShowsDownwardIntent
-            || scrollVelocityShowsDownwardIntent
-            || scrollTranslationShowsDownwardIntent;
-        if (!isDownwardVerticalDrag) {
-          return context.willBegin;
-        }
+      if (zoomedViewController == nil) {
+        return context.willBegin;
+      }
 
-        CGPoint pointInScrollView = [scrollView convertPoint:context.location
-                                                     fromView:zoomedViewController.view];
-        if (![scrollView pointInside:pointInScrollView withEvent:nil]) {
-          return context.willBegin;
-        }
+      CGVector velocity = context.velocity;
+      CGPoint scrollVelocity = [scrollView.panGestureRecognizer velocityInView:scrollView];
+      CGPoint scrollTranslation = [scrollView.panGestureRecognizer translationInView:scrollView];
+      BOOL contextShowsDownwardIntent =
+          velocity.dy > 0.0 && fabs(velocity.dy) >= fabs(velocity.dx) * 0.5;
+      BOOL scrollVelocityShowsDownwardIntent =
+          scrollVelocity.y > 0.0 && fabs(scrollVelocity.y) >= fabs(scrollVelocity.x) * 0.5;
+      BOOL scrollTranslationShowsDownwardIntent =
+          scrollTranslation.y > 0.0 && fabs(scrollTranslation.y) >= fabs(scrollTranslation.x) * 0.5;
+      BOOL isDownwardVerticalDrag = contextShowsDownwardIntent
+          || scrollVelocityShowsDownwardIntent
+          || scrollTranslationShowsDownwardIntent;
+      if (!isDownwardVerticalDrag) {
+        return context.willBegin;
+      }
 
-        CGFloat topOffset = -scrollView.adjustedContentInset.top;
-        BOOL isAtTop = scrollView.contentOffset.y
-            <= topOffset + strongConfiguration.scrollTopTolerance;
-        if (!isAtTop) {
-          return NO;
-        }
+      CGPoint pointInScrollView = [scrollView convertPoint:context.location
+                                                   fromView:zoomedViewController.view];
+      if (![scrollView pointInside:pointInScrollView withEvent:nil]) {
+        return context.willBegin;
+      }
 
-        return YES;
-      };
-    }
+      CGFloat topOffset = -scrollView.adjustedContentInset.top;
+      BOOL isAtTop = scrollView.contentOffset.y
+          <= topOffset + strongConfiguration.scrollTopTolerance;
+      if (!isAtTop) {
+        return NO;
+      }
+
+      return YES;
+    };
 
     controller.preferredTransition =
         [UIViewControllerTransition zoomWithOptions:zoomOptions
