@@ -1,5 +1,10 @@
 #import "TiZoomtransitionModule.h"
 #import "TiUtils.h"
+#import "TiZoomTransitionAppearanceObserver.h"
+#import "TiZoomTransitionOverlay.h"
+#import "TiZoomTransitionRendering.h"
+#import "TiZoomTransitionWindowFlip.h"
+#import "TiUIView.h"
 #import "TiViewProxy.h"
 #import "TiWindowProxy.h"
 #import <UIKit/UIKit.h>
@@ -8,6 +13,29 @@
 
 static const void *kTiZoomTransitionConfigurationKey = &kTiZoomTransitionConfigurationKey;
 static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollHandoffKey;
+
+UIBlurEffect *TiZoomTransitionBlurEffect(NSDictionary *options)
+{
+  if (![TiUtils boolValue:@"blurBackdrop" properties:options def:NO]) return nil;
+
+  NSDictionary<NSString *, NSNumber *> *styles = @{
+    @"regular" : @(UIBlurEffectStyleRegular),
+    @"extra-light" : @(UIBlurEffectStyleExtraLight),
+    @"light" : @(UIBlurEffectStyleLight),
+    @"dark" : @(UIBlurEffectStyleDark),
+    @"prominent" : @(UIBlurEffectStyleProminent),
+    @"system-ultra-thin-material" : @(UIBlurEffectStyleSystemUltraThinMaterial),
+    @"system-thin-material" : @(UIBlurEffectStyleSystemThinMaterial),
+    @"system-material" : @(UIBlurEffectStyleSystemMaterial),
+    @"system-thick-material" : @(UIBlurEffectStyleSystemThickMaterial),
+    @"system-chrome-material" : @(UIBlurEffectStyleSystemChromeMaterial),
+    @"ultraThin" : @(UIBlurEffectStyleSystemUltraThinMaterial),
+    @"thick" : @(UIBlurEffectStyleSystemThickMaterial)
+  };
+  id name = options[@"blurBackdropStyle"];
+  NSNumber *style = [name isKindOfClass:NSString.class] ? styles[name] : nil;
+  return [UIBlurEffect effectWithStyle:style != nil ? style.integerValue : UIBlurEffectStyleSystemThinMaterial];
+}
 
 @class TiZoomTransitionScrollHandoffCoordinator;
 
@@ -19,6 +47,8 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
 @property (nonatomic, weak) UIViewController *zoomedViewController;
 @property (nonatomic, weak) UIView *alignmentCoordinateView;
 @property (nonatomic, strong) TiZoomTransitionScrollHandoffCoordinator *scrollHandoffCoordinator;
+@property (nonatomic, strong) TiZoomTransitionAppearanceObserver *appearanceObserver;
+@property (nonatomic, strong) TiZoomTransitionWindowFlip *windowFlip;
 @property (nonatomic, assign) CGRect cachedAlignmentRect;
 @property (nonatomic, assign) BOOL hasCachedAlignmentRect;
 @property (nonatomic, assign) BOOL interactiveDismissEnabled;
@@ -217,6 +247,8 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
 
 @interface TiZoomtransitionModule ()
 
+@property (nonatomic, strong) TiZoomTransitionOverlay *activeOverlay;
+
 - (UIViewController *)controllerFromObject:(id)object;
 - (UIView *)viewFromObject:(id)object;
 - (UIScrollView *)scrollViewFromView:(UIView *)view;
@@ -241,6 +273,58 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
 }
 
 #pragma mark - Public API
+
+- (NSNumber *)presentOverlay:(id)args
+{
+  ENSURE_ARG_COUNT(args, 1);
+  NSDictionary *options = [args firstObject];
+  ENSURE_TYPE(options, NSDictionary);
+  id source = options[@"sourceView"];
+  id content = options[@"contentView"];
+  id style = options[@"style"] ?: @"zoom";
+  if (![source isKindOfClass:[TiViewProxy class]] || ![content isKindOfClass:[TiViewProxy class]]
+      || [content isKindOfClass:[TiWindowProxy class]]
+      || (![style isEqual:@"zoom"] && ![style isEqual:@"flip"])) {
+    return @NO;
+  }
+  __block BOOL presented = NO;
+  TiThreadPerformOnMainThread(^{
+    TiViewProxy *detail = content;
+    if (self.activeOverlay != nil || detail.parent != nil || ![source viewAttached]
+        || ([detail viewAttached] && [detail view].superview != nil)) {
+      return;
+    }
+    for (TiViewProxy *ancestor = source; ancestor != nil; ancestor = ancestor.parent) {
+      if (ancestor == detail) {
+        return;
+      }
+    }
+
+    TiZoomTransitionOverlay *overlay = [[TiZoomTransitionOverlay alloc] initWithSource:[source view] content:detail options:options];
+    self.activeOverlay = overlay;
+    __weak TiZoomtransitionModule *weakSelf = self;
+    overlay.didFinish = ^(NSString *reason) {
+      weakSelf.activeOverlay = nil;
+      [weakSelf fireEvent:@"overlayclose" withObject:@{ @"reason" : reason }];
+    };
+    presented = [overlay present];
+    if (!presented) {
+      self.activeOverlay = nil;
+    }
+  }, YES);
+  return @(presented);
+}
+
+- (NSNumber *)dismissOverlay:(id)args
+{
+  id options = [args firstObject];
+  BOOL animated = [options isKindOfClass:[NSDictionary class]] ? [TiUtils boolValue:options[@"animated"] def:YES] : YES;
+  __block BOOL dismissed = NO;
+  TiThreadPerformOnMainThread(^{
+    dismissed = [self.activeOverlay dismissAnimated:animated reason:@"programmatic"];
+  }, YES);
+  return @(dismissed);
+}
 
 - (NSNumber *)isSupported:(id)unused
 {
@@ -281,6 +365,14 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
     if (sourceView == nil) {
       [self throwException:@"invalid_source_view"
                  subreason:@"Unable to resolve options.sourceView to a native UIView"
+                  location:CODELOCATION];
+      return;
+    }
+
+    BOOL flip = [options[@"style"] isEqual:@"flip"];
+    if (flip && (![windowObject isKindOfClass:TiWindowProxy.class] || [(TiWindowProxy *)windowObject windowHasOpened])) {
+      [self throwException:@"invalid_window"
+                 subreason:@"Prepare the flip before opening a modal Window or NavigationWindow"
                   location:CODELOCATION];
       return;
     }
@@ -327,22 +419,65 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
     configuration.scrollTopTolerance = MAX(0.0,
         [TiUtils floatValue:@"scrollTopTolerance" properties:options def:1.0]);
 
-    if ([TiUtils boolValue:@"fullScreen" properties:options def:NO]) {
-      controller.modalPresentationStyle = UIModalPresentationFullScreen;
-    }
-
     TiZoomTransitionConfiguration *previousConfiguration = objc_getAssociatedObject(
         controller,
         kTiZoomTransitionConfigurationKey);
+    if (previousConfiguration.windowFlip.isPresenting) {
+      [self throwException:@"window_already_presented"
+                 subreason:@"Close the flip window before preparing it again"
+                  location:CODELOCATION];
+      return;
+    }
+    [previousConfiguration.windowFlip detach];
     [previousConfiguration.scrollHandoffCoordinator deactivateForConfiguration:previousConfiguration];
+    [previousConfiguration.appearanceObserver invalidate];
+
+    if (flip) {
+      controller.preferredTransition = nil;
+      TiZoomTransitionWindowFlip *transition = [[TiZoomTransitionWindowFlip alloc] initWithWindow:windowObject
+                                                                                     controller:controller];
+      transition.sourceView = sourceView;
+      transition.scrollView = scrollView;
+      transition.interactiveDismiss = configuration.interactiveDismissEnabled;
+      transition.onlyWhenScrollAtTop = configuration.onlyWhenScrollAtTop;
+      transition.scrollTopTolerance = configuration.scrollTopTolerance;
+      CGFloat opacity = [TiUtils floatValue:@"dimmingOpacity" properties:options def:0];
+      transition.dimmingOpacity = isfinite(opacity) ? MIN(1, MAX(0, opacity)) : 0;
+      transition.blurEffect = TiZoomTransitionBlurEffect(options);
+      configuration.windowFlip = transition;
+    } else if ([TiUtils boolValue:@"fullScreen" properties:options def:NO]) {
+      controller.modalPresentationStyle = UIModalPresentationFullScreen;
+    }
 
     objc_setAssociatedObject(controller,
         kTiZoomTransitionConfigurationKey,
         configuration,
         OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
-    [self applyConfiguration:configuration toController:controller];
-    [self configureScrollHandoff:configuration];
+    if (!flip) {
+      [self applyConfiguration:configuration toController:controller];
+      [self configureScrollHandoff:configuration];
+    }
+
+    if ([TiUtils boolValue:@"observeAppearance" properties:options def:NO]) {
+      if (![windowObject isKindOfClass:TiProxy.class]) {
+        [self throwException:@"invalid_window" subreason:@"observeAppearance requires a Titanium Window or NavigationWindow proxy" location:CODELOCATION];
+        return;
+      }
+      __weak TiProxy *weakWindow = windowObject;
+      TiZoomTransitionAppearanceObserver *observer = [[TiZoomTransitionAppearanceObserver alloc]
+          initWithHandler:^(UIUserInterfaceStyle style) {
+            TiProxy *window = weakWindow;
+            if ([window _hasListeners:@"appearancechange"]) {
+              [window fireEvent:@"appearancechange" withObject:@{
+                @"value": @(style),
+                @"theme": style == UIUserInterfaceStyleLight ? @"light" : @"dark"
+              }];
+            }
+          }];
+      configuration.appearanceObserver = observer;
+      [controller.view addSubview:observer];
+    }
   }
 }
 
@@ -360,6 +495,8 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
       controller,
       kTiZoomTransitionConfigurationKey);
   [configuration.scrollHandoffCoordinator deactivateForConfiguration:configuration];
+  [configuration.appearanceObserver invalidate];
+  [configuration.windowFlip detach];
 
   objc_setAssociatedObject(controller,
       kTiZoomTransitionConfigurationKey,
@@ -397,6 +534,7 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
   }
 
   configuration.sourceView = sourceView;
+  configuration.windowFlip.sourceView = sourceView;
 }
 
 - (void)setAlignmentView:(id)args
@@ -429,7 +567,7 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
   [configuration invalidateAlignmentRect];
   [configuration refreshAlignmentRectForZoomedView:controller.view];
 
-  if (needsUpdatedTransition) {
+  if (needsUpdatedTransition && configuration.windowFlip == nil) {
     [self applyConfiguration:configuration toController:controller];
   }
 }
@@ -458,7 +596,9 @@ static const void *kTiZoomTransitionScrollHandoffKey = &kTiZoomTransitionScrollH
 
   configuration.interactiveDismissEnabled = enabled;
 
-  if (enabled) {
+  if (configuration.windowFlip != nil) {
+    configuration.windowFlip.interactiveDismiss = enabled;
+  } else if (enabled) {
     [self configureScrollHandoff:configuration];
   } else {
     [configuration.scrollHandoffCoordinator deactivateForConfiguration:configuration];

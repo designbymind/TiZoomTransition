@@ -9,5 +9,7 @@
 - (void)setInteractiveDismiss:(id)args;
 - (void)refreshAlignmentRect:(id)args;
 - (void)clearWindow:(id)args;
+- (NSNumber *)presentOverlay:(id)args;
+- (NSNumber *)dismissOverlay:(id)args;
 
 @end

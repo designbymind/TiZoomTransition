@@ -1,0 +1,4 @@
+
+'.windowDone': { top: 8, right: 24, height: 44, accessibilityLabel: 'Close zoom window' }
+'.windowPlaces': { width: Ti.UI.FILL, backgroundColor: 'demoBackground', top: 60, bottom: 0 }
+'.demoRow': { height: 48, color: 'demoText', backgroundColor: 'demoBackground' }

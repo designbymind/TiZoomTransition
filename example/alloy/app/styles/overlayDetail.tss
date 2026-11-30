@@ -1,0 +1,5 @@
+'#overlayDetail': { width: Ti.UI.FILL, height: Ti.UI.FILL, backgroundColor: 'demoSurface' }
+'.overlayTitle': { height: Ti.UI.SIZE, color: 'demoText', top: 17, left: 22, right: 82, font: { fontSize: 19, fontWeight: 'semibold' } }
+'.overlayDone': { top: 5, right: 18, height: 44, accessibilityLabel: 'Close overlay' }
+'.overlayEntries': { width: Ti.UI.FILL, backgroundColor: 'demoSurface', top: 56, bottom: 0 }
+'.demoRow': { height: 48, color: 'demoText', backgroundColor: 'demoSurface' }

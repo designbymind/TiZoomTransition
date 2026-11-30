@@ -22,6 +22,9 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		D10000000000000000000001 /* TiZoomTransitionAppearanceObserver.m in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000002 /* TiZoomTransitionAppearanceObserver.m */; };
+		D20000000000000000000001 /* TiZoomTransitionOverlay.m in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000002 /* TiZoomTransitionOverlay.m */; };
+		D30000000000000000000001 /* TiZoomTransitionWindowFlip.m in Sources */ = {isa = PBXBuildFile; fileRef = D30000000000000000000002 /* TiZoomTransitionWindowFlip.m */; };
 		24DD6CF91134B3F500162E58 /* TiZoomtransitionModule.h in Headers */ = {isa = PBXBuildFile; fileRef = 24DD6CF71134B3F500162E58 /* TiZoomtransitionModule.h */; };
 		24DD6CFA1134B3F500162E58 /* TiZoomtransitionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 24DD6CF81134B3F500162E58 /* TiZoomtransitionModule.m */; };
 		24DE9E1111C5FE74003F90F6 /* TiZoomtransitionModuleAssets.h in Headers */ = {isa = PBXBuildFile; fileRef = 24DE9E0F11C5FE74003F90F6 /* TiZoomtransitionModuleAssets.h */; };
@@ -42,6 +45,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		D10000000000000000000002 /* TiZoomTransitionAppearanceObserver.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Classes/TiZoomTransitionAppearanceObserver.m; sourceTree = "<group>"; };
+		D20000000000000000000002 /* TiZoomTransitionOverlay.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Classes/TiZoomTransitionOverlay.m; sourceTree = "<group>"; };
+		D30000000000000000000002 /* TiZoomTransitionWindowFlip.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Classes/TiZoomTransitionWindowFlip.m; sourceTree = "<group>"; };
+		D10000000000000000000003 /* TiZoomTransitionAppearanceObserver.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Classes/TiZoomTransitionAppearanceObserver.h; sourceTree = "<group>"; };
+		D20000000000000000000003 /* TiZoomTransitionOverlay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Classes/TiZoomTransitionOverlay.h; sourceTree = "<group>"; };
+		D30000000000000000000003 /* TiZoomTransitionWindowFlip.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Classes/TiZoomTransitionWindowFlip.h; sourceTree = "<group>"; };
+		D30000000000000000000004 /* TiZoomTransitionRendering.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Classes/TiZoomTransitionRendering.h; sourceTree = "<group>"; };
 		24DD6CF71134B3F500162E58 /* TiZoomtransitionModule.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = TiZoomtransitionModule.h; path = Classes/TiZoomtransitionModule.h; sourceTree = "<group>"; };
 		24DD6CF81134B3F500162E58 /* TiZoomtransitionModule.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TiZoomtransitionModule.m; path = Classes/TiZoomtransitionModule.m; sourceTree = "<group>"; };
 		24DD6D1B1134B66800162E58 /* titanium.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = titanium.xcconfig; sourceTree = "<group>"; };
@@ -101,6 +111,13 @@
 				24DE9E1011C5FE74003F90F6 /* TiZoomtransitionModuleAssets.m */,
 				24DD6CF71134B3F500162E58 /* TiZoomtransitionModule.h */,
 				24DD6CF81134B3F500162E58 /* TiZoomtransitionModule.m */,
+				D10000000000000000000002 /* TiZoomTransitionAppearanceObserver.m */,
+				D20000000000000000000002 /* TiZoomTransitionOverlay.m */,
+				D30000000000000000000002 /* TiZoomTransitionWindowFlip.m */,
+				D10000000000000000000003 /* TiZoomTransitionAppearanceObserver.h */,
+				D20000000000000000000003 /* TiZoomTransitionOverlay.h */,
+				D30000000000000000000003 /* TiZoomTransitionWindowFlip.h */,
+				D30000000000000000000004 /* TiZoomTransitionRendering.h */,
 			);
 			name = Classes;
 			sourceTree = "<group>";
@@ -197,6 +214,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				24DD6CFA1134B3F500162E58 /* TiZoomtransitionModule.m in Sources */,
+				D10000000000000000000001 /* TiZoomTransitionAppearanceObserver.m in Sources */,
+				D20000000000000000000001 /* TiZoomTransitionOverlay.m in Sources */,
+				D30000000000000000000001 /* TiZoomTransitionWindowFlip.m in Sources */,
 				24DE9E1211C5FE74003F90F6 /* TiZoomtransitionModuleAssets.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

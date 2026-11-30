@@ -1,0 +1,28 @@
+<Alloy>
+	<NavigationWindow id="navigation" onClose="onClosed">
+		<Window id="window" title="Ti.ZoomTransition">
+
+			<RightNavButton><Button id="backdropButton" title="Backdrop" accessibilityLabel="Transition backdrop: Blur" accessibilityHint="Choose dimming or blur for supported transitions" onClick="chooseBackdrop" /></RightNavButton>
+			<ScrollView class="transitionList" showVerticalScrollIndicator="true">
+				<View id="windowSource" class="transitionSource" onClick="openZoomWindow">
+					<Label class="transitionSourceTitle" text="Zoom · Window" touchEnabled="false" />
+				</View>
+				<View id="navigationSource" class="transitionSource" onClick="openZoomNavigation">
+					<Label class="transitionSourceTitle" text="Zoom · NavigationWindow" touchEnabled="false" />
+				</View>
+				<View id="flipWindowSource" class="transitionSource" onClick="openFlipWindow">
+					<Label class="transitionSourceTitle" text="Flip · Window" touchEnabled="false" />
+				</View>
+				<View id="flipNavigationSource" class="transitionSource" onClick="openFlipNavigation">
+					<Label class="transitionSourceTitle" text="Flip · NavigationWindow" touchEnabled="false" />
+				</View>
+				<View id="flipSource" class="transitionSource" onClick="openFlipOverlay">
+					<Label class="transitionSourceTitle" text="Flip · Floating view" touchEnabled="false" />
+				</View>
+				<View id="zoomSource" class="transitionSource" onClick="openZoomOverlay">
+					<Label class="transitionSourceTitle" text="Zoom · Floating view" touchEnabled="false" />
+				</View>
+			</ScrollView>
+		</Window>
+	</NavigationWindow>
+</Alloy>

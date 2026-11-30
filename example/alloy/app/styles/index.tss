@@ -1,0 +1,13 @@
+'Window': {
+    backgroundColor: 'demoBackground',
+    translucent: true,
+    includeOpaqueBars: true,
+    extendEdges: [Ti.UI.EXTEND_EDGE_ALL],
+    extendSafeArea: true,
+    autoAdjustScrollViewInsets: true,
+    backButtonTitle: ''
+}
+'.transitionList': { width: Ti.UI.FILL, height: Ti.UI.FILL, layout: 'vertical', contentWidth: Ti.UI.FILL, contentHeight: Ti.UI.SIZE }
+'.transitionSource': { top: 14, left: 24, right: 24, height: 82, borderRadius: 18, backgroundColor: 'demoSurface' }
+'.transitionSourceTitle': { width: Ti.UI.FILL, height: Ti.UI.FILL, color: 'demoText', textAlign: 'center', font: { fontSize: 18, fontWeight: 'semibold' } }
+'#backdropButton': { font: { fontSize: 16, fontWeight: 'semibold' } }

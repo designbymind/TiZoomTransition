@@ -1,6 +1,6 @@
-# TiZoomTransition 1.0.2
+# TiZoomTransition 1.3.2
 
-Native iOS 18+ fluid zoom transitions for Titanium modal windows and navigation pushes.
+Native iOS 18+ fluid zoom for Titanium windows and navigation pushes, plus floating view overlays.
 
 ## Methods
 
@@ -19,6 +19,8 @@ When `preferDismissAtTop` is enabled, a downward pull at the adjusted top edge i
 For a table or list whose resting offset varies slightly because of elastic scrolling or adjusted insets, a `scrollTopTolerance` around `8` points can make the pull-to-dismiss handoff more reliable.
 
 The module does not change the supplied scroll view's bounce configuration. Properties such as `disableBounce` remain under application control.
+
+Specify `style: 'flip'` for a full-screen modal Window or NavigationWindow. Open with `{ modal: true, animated: true }` and leave `modalStyle` unset. Flip uses the window's full bounds and supports finger-driven pull-down dismissal with scroll handoff, runtime `setInteractiveDismiss`, and optional `dimmingOpacity` (default 0). Set `blurBackdrop: true` to opt into UIKit blur. `blurBackdropStyle` defaults to `system-thin-material` and accepts `regular`, `extra-light`, `light`, `dark`, `prominent`, `system-ultra-thin-material`, `system-thin-material`, `system-material`, `system-thick-material`, and `system-chrome-material`. The blur follows the drag after scroll handoff and returns to full intensity on cancellation. The default style is `'zoom'`, which also supports navigation pushes and destination alignment.
 
 ### `setSourceView(window, sourceView)`
 
@@ -41,3 +43,35 @@ Invalidates and recaptures the alignment rectangle after a completed layout or o
 Removes the prepared transition from the destination controller.
 
 See the repository README, `example/app.js`, and `example/alloy/` for Classic and Alloy usage.
+
+### `presentOverlay(options)`
+
+Presents a floating card with `sourceView` (an attached, visible view) and `contentView` (an unparented regular view). Pass `style: 'zoom'` (default) or `'flip'`. Other options are `interactiveDismiss` (true), `dismissOnBackdropTap` (true), `dimmingOpacity` (0.42, clamped to 0–1), `blurBackdrop` (false), `blurBackdropStyle` (`system-thin-material`), `keyboardAvoidance` (true), and `animated` (true). The available blur styles are `regular`, `extra-light`, `light`, `dark`, `prominent`, `system-ultra-thin-material`, `system-thin-material`, `system-material`, `system-thick-material`, and `system-chrome-material`. Blur intensity follows opening, interactive dragging, cancellation, and dismissal. Returns whether presentation was accepted.
+
+### `dismissOverlay(options?)`
+
+Dismisses the active card. Pass `{ animated: false }` for immediate teardown. Returns whether dismissal was accepted. The module emits `overlayclose` with a `reason` after cleanup.
+
+## Destination appearance observation (1.1.0)
+
+Set `observeAppearance: true` in `prepareWindow()` to observe the destination's
+attached native view, independently of Titanium's root-controller theme events.
+Listen on the same Window or NavigationWindow proxy passed to `prepareWindow`:
+
+```js
+function appearanceChanged(event) {
+  // Use event.theme or event.value; Ti.UI.userInterfaceStyle may describe the covered root.
+  label.color = event.theme === 'light' ? '#000000' : '#FFFFFF';
+}
+window.addEventListener('appearancechange', appearanceChanged);
+Zoom.prepareWindow(window, { sourceView: source, fullScreen: true, observeAppearance: true });
+// On close: remove the listener, then call Zoom.clearWindow(window).
+```
+
+`appearancechange` contains `value` (1 = light, 2 = dark) and `theme` (`light` or
+`dark`). It reports the initial appearance when attached to a window and subsequent
+changes, suppresses duplicates while attached, and ignores unspecified appearance.
+Register before preparing/opening. Observation is opt-in and does not alter modal
+presentation, containment, scrolling, or interactive zoom dismissal. Repreparing
+and `clearWindow()` remove the previous observer. Keep `clearWindow()` after
+completed dismissal so the reverse zoom remains active.

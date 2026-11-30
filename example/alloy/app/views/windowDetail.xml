@@ -1,0 +1,7 @@
+<Alloy>
+	<Window id="window">
+		<RightNavButton><Button id="navDone" title="Done" onClick="done" /></RightNavButton>
+		<Button zIndex="1" id="doneButton" class="windowDone" title="Done" onClick="done" />
+		<TableView id="places" class="windowPlaces" />
+	</Window>
+</Alloy>

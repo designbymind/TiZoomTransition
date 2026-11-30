@@ -1,0 +1,32 @@
+{
+  "demoBackground": {
+    "light": {
+      "color": "#F2F4F8",
+      "alpha": "100"
+    },
+    "dark": {
+      "color": "#101319",
+      "alpha": "100"
+    }
+  },
+  "demoSurface": {
+    "light": {
+      "color": "#FFFFFF",
+      "alpha": "100"
+    },
+    "dark": {
+      "color": "#1B202A",
+      "alpha": "100"
+    }
+  },
+  "demoText": {
+    "light": {
+      "color": "#152039",
+      "alpha": "100"
+    },
+    "dark": {
+      "color": "#F3F6FF",
+      "alpha": "100"
+    }
+  }
+}

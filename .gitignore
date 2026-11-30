@@ -11,3 +11,5 @@ ios/metadata.json
 xcuserdata/
 *.xcuserstate
 *.xcuserdata*
+
+validation/build/

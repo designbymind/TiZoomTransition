@@ -3,14 +3,13 @@
 From the repository root, build and package the iOS module with an explicit project directory and Titanium SDK:
 
 ```sh
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-  ti build -p ios \
+ti build -p ios \
   --build-only \
   --target simulator \
   --project-dir ios \
-  --sdk 13.3.1.v20260702183342 \
+  --sdk 13.4.1.GA \
   --no-prompt \
   --no-banner
 ```
 
-The packaged module is written to `dist/ti.zoomtransition-iphone-1.0.2.zip`.
+The packaged module is written to `ios/dist/ti.zoomtransition-iphone-1.3.2.zip`.

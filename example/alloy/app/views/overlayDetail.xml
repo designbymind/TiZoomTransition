@@ -1,0 +1,7 @@
+<Alloy>
+	<View id="overlayDetail">
+		<Label id="title" class="overlayTitle" />
+		<Button id="doneButton" class="overlayDone" title="Done" onClick="done" />
+		<TableView id="entries" class="overlayEntries" />
+	</View>
+</Alloy>

@@ -103,10 +103,16 @@ function openAlbum() {
 
   detailWindow.add(tableView);
 
+  const appearanceChanged = event => {
+    interactiveDismissLabel.text = 'Interactive dismissal · ' + event.theme;
+    Ti.API.info('Zoom destination appearance: ' + event.theme);
+  };
+  detailWindow.addEventListener('appearancechange', appearanceChanged);
   Zoom.prepareWindow(detailWindow, {
     sourceView,
     scrollView: tableView,
     fullScreen: true,
+    observeAppearance: true,
     interactiveDismiss: true,
     onlyWhenScrollAtTop: true,
     preferDismissAtTop: true
@@ -121,6 +127,7 @@ function openAlbum() {
   interactiveDismissSwitch.addEventListener('change', updateInteractiveDismiss);
 
   detailWindow.addEventListener('close', () => {
+    detailWindow.removeEventListener('appearancechange', appearanceChanged);
     closeButton.removeEventListener('click', closeDetail);
     interactiveDismissSwitch.removeEventListener('change', updateInteractiveDismiss);
     Zoom.clearWindow(detailWindow);
@@ -130,4 +137,21 @@ function openAlbum() {
 }
 
 sourceView.addEventListener('click', openAlbum);
+const overlaySource = Ti.UI.createButton({ title: 'Flip into a floating view', top: 405, height: 44 });
+rootWindow.add(overlaySource);
+overlaySource.addEventListener('click', () => {
+  const detail = Ti.UI.createView({ width: Ti.UI.FILL, height: Ti.UI.FILL });
+  const done = Ti.UI.createButton({ title: 'Done', top: 12 });
+  detail.add(done);
+  detail.add(Ti.UI.createLabel({ text: 'Tap the backdrop or pull down to dismiss.', left: 24, right: 24, textAlign: Ti.UI.TEXT_ALIGNMENT_CENTER }));
+  done.addEventListener('click', () => Zoom.dismissOverlay());
+  Zoom.presentOverlay({
+    sourceView: overlaySource,
+    contentView: detail,
+    style: 'flip',
+    dimmingOpacity: 0,
+    blurBackdrop: true,
+    blurBackdropStyle: 'system-ultra-thin-material'
+  });
+});
 rootWindow.open();
