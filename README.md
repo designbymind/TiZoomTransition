@@ -2,9 +2,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/ti-zoom-transition-hero-dark-transparent.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/ti-zoom-transition-hero-light-transparent.png">
-    <img src="assets/ti-zoom-transition-hero-light-transparent.png" alt="TiZoomTransition source view expanding into a full-screen view" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/ti-zoom-transition-hero-coast-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/ti-zoom-transition-hero-coast-light.png">
+    <img src="assets/ti-zoom-transition-hero-coast-light.png" alt="Ti.ZoomTransition demo showing a lighthouse card opening full screen and closing with a swipe" width="640">
   </picture>
 </p>
 
